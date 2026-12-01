@@ -1,0 +1,17 @@
+# Все четыре теста из спецификации УВМ, вариант 27.
+- op: load_const
+  register: 73
+  value: 791
+
+- op: read_memory
+  base_register: 27
+  target_register: 77
+  offset: 46
+
+- op: write_memory
+  address: 318
+  source_register: 42
+
+- op: popcnt
+  target_register: 2
+  source_register: 9
