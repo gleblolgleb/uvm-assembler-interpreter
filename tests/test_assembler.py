@@ -1,4 +1,4 @@
-"""Проверки первого этапа ассемблера УВМ варианта 27."""
+"""Проверки разбора YAML и CLI второго этапа ассемблера УВМ варианта 27."""
 
 import copy
 import os
@@ -21,12 +21,7 @@ EXPECTED = [
     {"A": 61, "B": 318, "C": 42},
     {"A": 55, "B": 2, "C": 9},
 ]
-EXPECTED_LINES = [
-    "(A=48, B=73, C=791)",
-    "(A=57, B=27, C=77, D=46)",
-    "(A=61, B=318, C=42)",
-    "(A=55, B=2, C=9)",
-]
+
 
 
 class AssemblerTests(unittest.TestCase):
@@ -112,7 +107,7 @@ class CliTests(unittest.TestCase):
         )
 
     def test_test_mode(self):
-        """Вывести точные поля и не создать двоичный файл этапа 2."""
+        """Создать двоичный файл и вывести байты всех тестов УВМ."""
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "program.bin"
             result = self.invoke([
@@ -120,12 +115,17 @@ class CliTests(unittest.TestCase):
                 "-o", str(output), "--test",
             ])
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout.splitlines(), EXPECTED_LINES)
+            self.assertEqual(result.stdout.splitlines(), [
+                "Размер двоичного файла: 15 байт",
+                "0x70, 0xF2, 0x62", "0xF9, 0xA6, 0xE9, 0x02",
+                "0xBD, 0x4F, 0x00, 0x80, 0x0A", "0xB7, 0x20, 0x01",
+            ])
             self.assertEqual(result.stderr, "")
-            self.assertFalse(output.exists())
+            self.assertEqual(output.read_bytes(), bytes.fromhex(
+                "70 F2 62 F9 A6 E9 02 BD 4F 00 80 0A B7 20 01"))
 
     def test_regular_mode(self):
-        """Без --test не выводить внутреннюю форму и не менять файл."""
+        """Без --test записать файл и вывести только его размер."""
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "program.bin"
             output.write_bytes(b"unchanged")
@@ -134,8 +134,9 @@ class CliTests(unittest.TestCase):
                 "--output", str(output),
             ])
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout, "")
-            self.assertEqual(output.read_bytes(), b"unchanged")
+            self.assertEqual(result.stdout.strip(),
+                             "Размер двоичного файла: 15 байт")
+            self.assertEqual(output.stat().st_size, 15)
 
     def test_required_arguments(self):
         """Отсутствие каждого обязательного пути дает ошибку CLI."""
